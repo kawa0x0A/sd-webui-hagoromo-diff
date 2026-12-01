@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# 実行時にできるもの（モデルや出力はリポジトリに含めない）
+*.onnx
+*.pt
+*.part
+outputs/
+output/
+
+# エディタ・OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
