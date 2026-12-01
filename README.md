@@ -5,6 +5,10 @@
 
 > **English summary:** A Forge Neo extension that generates expression and outfit variants from a single character sprite for visual novels. It detects the face and clothes, inpaints only those regions, and exports pixel-aligned full images, cropped part images and a `manifest.json` with coordinates. An optional mode uses [See-through](https://github.com/shitagaki-lab/see-through) layer decomposition so that bangs stay identical across expressions.
 
+![元の立ち絵と、生成した表情差分](docs/images/expressions.webp)
+
+*オリジナルのキャラクターの立ち絵（左上）から、See-through レイヤーモードで作った表情差分。前髪はすべての表情で同じです（モデル: Anima、Denoising は laugh のみ 0.6、ほかは 0.5）。*
+
 ## できること
 
 - **表情差分**：顔を自動で検出し、顔全体・目と眉・口のどれかだけを描き直します（目パチ・口パク用の差分も作れます）
@@ -72,6 +76,10 @@ git clone https://github.com/kawa0x0A/sd-webui-hagoromo-diff
 1. 立ち絵を「前髪」と「それ以外」に分ける。前髪の下の眉やおでこは、See-through が描き足して補完する
 2. 前髪を外した絵に、表情・衣装差分を作る
 3. 最後に前髪を重ねる
+
+![See-through レイヤーモードの重ね方](docs/images/layers.webp)
+
+*前髪を外した土台（①）に表情パーツ（②）を重ね、その上に前髪（③）と、描き直していない部分を元の立ち絵で覆う復元レイヤー（④）を重ねて完成させます。*
 
 ### 準備（初回だけ）
 
@@ -196,6 +204,10 @@ See-through レイヤーモード:
 - 背景が塗られた立ち絵では、透過しても髪の毛先にごくわずかに背景の色が残ることがあります。背景透過の PNG で用意すると確実です
 - See-through レイヤーモードで重ね直した前髪は、元の立ち絵より少し薄く透けることがあります
 - ControlNet との連携はまだありません
+
+## 画像について
+
+README の画像は、作者が生成したオリジナルのキャラクターです。
 
 ## 開発
 
