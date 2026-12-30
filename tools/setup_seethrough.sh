@@ -25,6 +25,11 @@ echo
 
 command -v git >/dev/null 2>&1 || fail "Git が見つかりません（Ubuntu: sudo apt install git）"
 
+# NTFS などファイルの持ち主を正しく扱えないフォルダや、Docker でマウントしたフォルダでは、
+# git が「dubious ownership」で止まる（uv が git+https の依存を取得するときも同じ）。
+# この導入の間だけ、すべてのフォルダを信頼する
+export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0='*'
+
 mkdir -p "$DEST"
 
 # venv と assets はシンボリックリンクを使う。作れないファイルシステムでは先に止める
@@ -67,12 +72,12 @@ pip_install torch==2.8.0+cu128 torchvision==0.23.0+cu128 torchaudio==2.8.0+cu128
   --index-url https://download.pytorch.org/whl/cu128
 
 echo "=== See-through の依存ライブラリを導入しています ==="
-(
-  cd "$DEST/repo"
-  pip_install -r requirements.txt
-  # VRAM 8GB 向けの量子化版で使う
-  pip_install -r requirements-inference-bnb.txt
-)
+# requirements.txt の -e ./common などは repo からの相対パスなので、repo で実行する
+cd "$DEST/repo"
+pip_install -r requirements.txt
+# VRAM 8GB 向けの量子化版で使う
+pip_install -r requirements-inference-bnb.txt
+cd - >/dev/null
 
 # requirements.txt の opencv-python は libGL などの画面用ライブラリが要る。
 # サーバーや Docker コンテナには無いことが多いので、同じ版の headless 版に入れ替える（cv2 の使い方は同じ）
