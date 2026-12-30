@@ -20,8 +20,8 @@
 ## 動作環境
 
 - Stable Diffusion WebUI Forge - Neo（Gradio 4 系）。A1111 や旧 Forge では試していません
-- Windows（See-through 関係のバッチファイルは Windows 用です）
-- See-through レイヤーモードを使う場合: NVIDIA GPU（VRAM 8GB 以上）、Git、Python 3.12
+- Windows または Linux（See-through 関係のツールは、Windows 用のバッチファイルと Linux 用のシェルスクリプトがあります）
+- See-through レイヤーモードを使う場合: NVIDIA GPU（VRAM 8GB 以上）、Git、Python 3.12（Linux では uv でも可）
 
 作者の環境（RTX 4060 Laptop 8GB、Forge Neo、モデルは Anima）で動作を確認しています。
 
@@ -91,6 +91,23 @@ tools\setup_seethrough.bat [導入先]        （省略時は %USERPROFILE%\SeeT
 
 導入先は、環境変数 `HAGOROMO_SEETHROUGH_DIR` → `%USERPROFILE%\SeeThrough` → `C:\SeeThrough` → `D:\SeeThrough` の順に自動で探します。
 
+#### Linux の場合
+
+`tools/setup_seethrough.sh` で導入します（Git と、uv または Python 3.12 が必要）。
+
+```
+bash tools/setup_seethrough.sh [導入先]        （省略時は ~/SeeThrough）
+```
+
+uv があるときは、Python 3.12 本体も導入先の中（`python/`）に置きます。導入先は、環境変数 `HAGOROMO_SEETHROUGH_DIR` → `~/SeeThrough` → `/seethrough` の順に自動で探します。venv と assets にシンボリックリンクを使うので、導入先は ext4 などのシンボリックリンクを作れるフォルダにしてください。
+
+Forge を Docker で動かしている場合は、導入先をホストのフォルダに作り、Forge のコンテナに `/seethrough` としてマウントします。導入も同じパスにマウントした別のコンテナで行うと、venv の Python のパスがそろうので、Forge のコンテナからそのまま使えます。
+
+```
+docker run --rm -v <ホストの導入先>:/seethrough -v <この拡張機能>/tools:/tools:ro \
+  ghcr.io/astral-sh/uv:python3.12-bookworm bash /tools/setup_seethrough.sh /seethrough
+```
+
 ### 使い方
 
 1. 立ち絵を入れ、「See-through レイヤー」欄の **「レイヤー分け」** を押します
@@ -100,7 +117,7 @@ tools\setup_seethrough.bat [導入先]        （省略時は %USERPROFILE%\SeeT
    - 完了すると、結果のフォルダが自動で入ります。次からは、同じ立ち絵を入れるだけで分解済みの結果が自動で使われます
 2. いつもどおり「マスクを確認」→「差分を生成」
 
-Forge を起動したままでは VRAM が足りない場合は、Forge を停止して、立ち絵の PNG を `tools\seethrough_decompose.bat` にドラッグ＆ドロップしてください。結果は同じ場所に保存され、Forge で同じ立ち絵を入れると自動で認識されます。
+Forge を起動したままでは VRAM が足りない場合は、Forge を停止して、立ち絵の PNG を `tools\seethrough_decompose.bat` にドラッグ＆ドロップしてください（Linux では `bash tools/seethrough_decompose.sh 立ち絵.png`）。結果は同じ場所に保存され、Forge で同じ立ち絵を入れると自動で認識されます。
 
 ### 通常モードとの違い
 

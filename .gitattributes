@@ -1,5 +1,7 @@
 * text=auto
 # Windows のバッチファイルは CRLF でないと正しく動かないことがある
 *.bat text eol=crlf
+# シェルスクリプトは LF でないと Linux で動かない
+*.sh text eol=lf
 *.py text eol=lf
 *.md text eol=lf

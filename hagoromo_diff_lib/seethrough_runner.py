@@ -1,7 +1,7 @@
 """See-through（別の Python 環境）を子プロセスとして実行し、分解済みの結果を探す。
 
 See-through の導入先（SEETHROUGH_DIR）は次の構成を想定している:
-    venv\\Scripts\\python.exe   See-through 用の Python
+    venv\\Scripts\\python.exe   See-through 用の Python（Linux などは venv/bin/python）
     repo\\                     shitagaki-lab/see-through のリポジトリ
     hf_cache\\                 モデルのキャッシュ（HF_HOME）
     inputs\\                   分解に渡した立ち絵（この拡張が保存する）
@@ -21,7 +21,14 @@ from PIL import Image
 from . import seethrough
 
 ENV_VAR = "HAGOROMO_SEETHROUGH_DIR"
-DEFAULT_DIRS = (os.path.expanduser(os.path.join("~", "SeeThrough")), r"C:\SeeThrough", r"D:\SeeThrough")
+IS_WINDOWS = os.name == "nt"
+if IS_WINDOWS:
+    DEFAULT_DIRS = (os.path.expanduser(os.path.join("~", "SeeThrough")), r"C:\SeeThrough", r"D:\SeeThrough")
+    SPLIT_TOOL = r"tools\seethrough_decompose.bat"
+else:
+    # /seethrough は Docker などで導入先をマウントするときの置き場所
+    DEFAULT_DIRS = (os.path.expanduser(os.path.join("~", "SeeThrough")), "/seethrough")
+    SPLIT_TOOL = "tools/seethrough_decompose.sh"
 SCRIPT = os.path.join("inference", "scripts", "inference_psd_quantized.py")
 
 
@@ -29,18 +36,29 @@ class RunnerError(RuntimeError):
     pass
 
 
+def python_path(st_dir: str) -> str:
+    """導入先の venv の Python（Windows は venv\\Scripts\\python.exe、Linux などは venv/bin/python）。"""
+    if IS_WINDOWS:
+        return os.path.join(st_dir, "venv", "Scripts", "python.exe")
+    return os.path.join(st_dir, "venv", "bin", "python")
+
+
 def default_dir() -> str:
-    """See-through の導入先を探す（環境変数 HAGOROMO_SEETHROUGH_DIR → ~\\SeeThrough → C:\\SeeThrough → D:\\SeeThrough）。"""
+    """See-through の導入先を探す（環境変数 HAGOROMO_SEETHROUGH_DIR → DEFAULT_DIRS の順）。
+
+    Windows: ~\\SeeThrough → C:\\SeeThrough → D:\\SeeThrough
+    Linux など: ~/SeeThrough → /seethrough
+    """
     cands = [os.environ.get(ENV_VAR, "")] + list(DEFAULT_DIRS)
     for d in cands:
-        if d and os.path.exists(os.path.join(d, "venv", "Scripts", "python.exe")):
+        if d and os.path.exists(python_path(d)):
             return d
     return ""
 
 
 def check_dir(st_dir: str):
     st_dir = (st_dir or "").strip().strip('"')
-    py = os.path.join(st_dir, "venv", "Scripts", "python.exe")
+    py = python_path(st_dir)
     repo = os.path.join(st_dir, "repo")
     if not st_dir or not os.path.exists(py):
         raise RunnerError(f"See-through の Python 環境が見つかりません: {py}")
@@ -140,6 +158,6 @@ def run(st_dir: str, image: Image.Image, name: str, should_stop=lambda: False):
     if code != 0 or not os.path.exists(folder + ".psd.json"):
         low = tail.lower()
         oom = "out of memory" in low or "alloc_failed" in low
-        hint = "（GPU のメモリが足りませんでした。Forge を停止して tools\\seethrough_decompose.bat で実行してください）" if oom else ""
+        hint = f"（GPU のメモリが足りませんでした。Forge を停止して {SPLIT_TOOL} で実行してください）" if oom else ""
         raise RunnerError(f"See-through が失敗しました（終了コード {code}）{hint}")
     yield "done", folder

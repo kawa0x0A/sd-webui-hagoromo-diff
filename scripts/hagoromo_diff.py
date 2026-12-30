@@ -107,7 +107,7 @@ def on_ui_tabs():
                     )
                     st_log = gr.Textbox(label="See-through のログ", lines=6, interactive=False)
                     st_dir = gr.Textbox(
-                        label="See-through の導入先（venv と repo があるフォルダ。tools\\setup_seethrough.bat で作れます）",
+                        label="See-through の導入先（venv と repo があるフォルダ。tools\\setup_seethrough.bat、Linux は tools/setup_seethrough.sh で作れます）",
                         value=seethrough_runner.default_dir(),
                     )
                     seethrough_negative = gr.Textbox(
