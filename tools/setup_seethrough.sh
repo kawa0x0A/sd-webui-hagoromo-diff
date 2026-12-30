@@ -27,8 +27,13 @@ command -v git >/dev/null 2>&1 || fail "Git が見つかりません（Ubuntu: s
 
 # NTFS などファイルの持ち主を正しく扱えないフォルダや、Docker でマウントしたフォルダでは、
 # git が「dubious ownership」で止まる（uv が git+https の依存を取得するときも同じ）。
-# この導入の間だけ、すべてのフォルダを信頼する
-export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0='*'
+# この導入の間だけ、すべてのフォルダを信頼する。
+# GIT_CONFIG_COUNT などの環境変数は、ローカルの clone（uv がキャッシュから取り出すとき）で
+# git が子プロセスに渡さないため効かない。一時的なグローバル設定ファイルを使う（元の ~/.gitconfig も読み込む）
+GIT_TMP_CONFIG="$(mktemp)"
+printf '[safe]\n\tdirectory = *\n[include]\n\tpath = ~/.gitconfig\n' > "$GIT_TMP_CONFIG"
+export GIT_CONFIG_GLOBAL="$GIT_TMP_CONFIG"
+trap 'rm -f "$GIT_TMP_CONFIG"' EXIT
 
 mkdir -p "$DEST"
 
